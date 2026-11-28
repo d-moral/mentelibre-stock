@@ -1,87 +1,65 @@
 # Mentelibre Stock
 
-Sistema web de gestión de **stock, pedidos y clientes** para un mayorista chico. Permite controlar el inventario, armar pedidos (por mayor y por menor), generar boletas en PDF y ver cuánto se gana realmente después de descontar gastos.
+Sistema web para gestionar el stock y los pedidos de un mayorista: productos, precios minorista y mayorista, pedidos con descuento de stock, boletas en PDF, clientes, gastos y ganancia real. Lo usan varias personas en dos locales.
+
+## Qué resuelve
+
+El registro se llevaba en papeles y planillas. Este sistema contesta preguntas del negocio: qué hay en stock, qué se vende más, cuánto se ganó realmente y cuánto se gastó.
 
 ## Funcionalidades
 
-- **Stock de productos**: precios de compra y venta (minorista y mayorista), proveedor, sección y filtros por disponibilidad (todos, disponibles, sin stock, con detalle).
-- **Pedidos**: ciclo de vida `pendiente → confirmado → vendido`, con opción de cancelar.
-  - El stock se descuenta al crear el pedido y se **devuelve** al cancelarlo o editarlo.
-  - Solo se pueden editar pedidos pendientes.
-  - Pago en efectivo o transferencia.
-- **Sets / combos**: packs armados con varios productos, con su propio stock, costo y precio.
-- **Productos en detalle**: lotes aparte (por ejemplo, mercadería dañada) con precio y nota propios.
-- **Clientes**: agenda por DNI, con distinción entre clientes por mayor, por menor y revendedores, e historial de compras.
-- **Boletas en PDF** descargables por pedido.
-- **Gastos operativos**: se descuentan para calcular la ganancia real.
-- **Estadísticas**: productos más vendidos y rotación de stock.
-- **Búsqueda global** de productos, clientes, sets y lotes.
+La aplicación tiene cuatro pestañas y algunas funciones que atraviesan a todas.
 
+### Stock
 
-## Estructura del proyecto
+Los productos se agrupan por secciones y se filtran por disponibilidad, que se deduce del stock real. Cada uno guarda su proveedor y puede tener precio minorista y mayorista. Desde la misma pestaña se repone stock con un clic y se ven los productos más vendidos y la rotación de los últimos 30 días. Los lotes dañados se cargan aparte, con su propio costo y precio, y se venden como cualquier otro producto.
 
-```
-mentelibre-stock/
-├── src/
-│   ├── app.js              # Entrada de Express y montaje de rutas
-│   ├── routes/             # Definición de endpoints
-│   ├── controllers/        # Validación y manejo de requests
-│   ├── models/             # Consultas SQL y lógica de negocio
-│   ├── db/
-│   │   ├── index.js        # Pool de conexión a PostgreSQL
-│   │   ├── migrate.js      # Aplica schema.sql
-│   │   └── schema.sql      # Esquema completo de la base
-│   └── pdf/                # Generación de boletas
-├── public/                 # Frontend (index.html, css/, js/, img/)
-├── Dockerfile
-├── docker-compose.yml
-└── .env.example
-```
+### Pedidos
 
-## Puesta en marcha
+Al crear un pedido, el sistema valida el stock disponible, lo descuenta y calcula el total en el servidor. El precio mayorista se elige ítem por ítem. Cada pedido registra el medio de pago (efectivo o transferencia), se puede editar mientras está pendiente y, si se cancela, devuelve el stock. Se filtran por fecha, cliente y estado, y cada uno genera su boleta en PDF con logo, número correlativo y detalle de ítems y sets.
 
-### Con Docker
+### Sets
+
+Paquetes de productos con precio propio, que se venden como un solo ítem.
+
+### Clientes
+
+La agenda se arma sola: cada cliente se guarda al registrar su primer pedido, con DNI único. Desde ahí se ve su historial y lo que más compró, y se lo puede marcar como revendedor.
+
+### En todo el sistema
+
+- Resumen de ventas con total vendido, ganancia real, margen y comparación entre períodos.
+- Gastos operativos que se descuentan de la ganancia para llegar al balance real, con subtotal diario.
+- Búsqueda global de productos, sets y clientes desde un solo cuadro.
+## Cómo ejecutarlo
+
+Requiere Docker.
 
 ```bash
-cp .env.example .env     # y hay que editar DB_PASSWORD
-docker compose up -d --build
+git clone https://github.com/d-moral/mentelibre-stock.git
+cd mentelibre-stock
+docker compose up --build
 ```
 
-La app queda en <http://localhost:3000>. En el primer arranque, Postgres crea las tablas automáticamente a partir de `src/db/schema.sql`.
+La aplicación queda en <http://localhost:3000>. 
 
-### Sin Docker
+## Base de datos y migraciones
 
-Necesita Node.js 18+ y un PostgreSQL corriendo.
+`src/db/schema.sql` define todas las tablas con `CREATE TABLE IF NOT EXISTS`. Se aplica automáticamente al crear la base por primera vez. Para actualizar el esquema de una base que ya existe:
 
 ```bash
-npm install
-cp .env.example .env     # poné DB_HOST=localhost y tus credenciales
-npm run migrate          # crea / actualiza las tablas
-npm run dev              # modo desarrollo con recarga (o npm start)
+docker compose exec app npm run migrate
 ```
 
-### Variables de entorno
+## Estructura
 
-| Variable | Descripción | Ejemplo |
-|---|---|---|
-| `PORT` | Puerto del servidor | `3000` |
-| `DB_HOST` | Host de PostgreSQL (`db` en Docker, `localhost` sin Docker) | `db` |
-| `DB_PORT` | Puerto de PostgreSQL | `5432` |
-| `DB_NAME` | Nombre de la base | `stock_mayorista` |
-| `DB_USER` | Usuario | `postgres` |
-| `DB_PASSWORD` | Contraseña | `changeme` |
-
-## Modelo de datos
-
-- `productos`: inventario y precios.
-- `clientes`: agenda (DNI único, flag de revendedor).
-- `pedidos` y `pedido_items`: ventas, con precios y costos congelados al momento de la venta.
-- `sets` y `set_items`: combos y su composición.
-- `productos_detalle`: lotes de mercadería con precio propio.
-- `gastos`: gastos operativos.
-
-## Notas
-
-- Las boletas toman el nombre y el contacto del negocio desde `src/pdf/boleta.js`, y el logo desde `src/pdf/assets/logo.png`.
-- No hay autenticación: está pensado para uso interno o en red local. Si se expone a internet, conviene ponerlo detrás de un proxy con login.
-- Nunca subas el archivo `.env` al repositorio (ya está en `.gitignore`).
+```
+src/
+  app.js            # servidor Express y rutas
+  routes/           # una ruta por recurso
+  controllers/      # validación y respuesta HTTP
+  models/           # consultas SQL y reglas de negocio
+  db/               # conexión, esquema (schema.sql) y migración
+  pdf/              # generación de la boleta
+public/             # frontend (index.html, css, js)
+```
