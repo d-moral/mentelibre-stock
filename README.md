@@ -31,6 +31,7 @@ La agenda se arma sola: cada cliente se guarda al registrar su primer pedido, co
 - Resumen de ventas con total vendido, ganancia real, margen y comparación entre períodos.
 - Gastos operativos que se descuentan de la ganancia para llegar al balance real, con subtotal diario.
 - Búsqueda global de productos, sets y clientes desde un solo cuadro.
+
 ## Cómo ejecutarlo
 
 Requiere Docker.
@@ -41,7 +42,7 @@ cd mentelibre-stock
 docker compose up --build
 ```
 
-La aplicación queda en <http://localhost:3000>. 
+La aplicación queda en <http://localhost:3000>.
 
 ## Base de datos y migraciones
 
@@ -53,7 +54,7 @@ docker compose exec app npm run migrate
 
 ## Estructura
 
-```
+```text
 src/
   app.js            # servidor Express y rutas
   routes/           # una ruta por recurso
@@ -63,3 +64,18 @@ src/
   pdf/              # generación de la boleta
 public/             # frontend (index.html, css, js)
 ```
+
+## Copias de seguridad
+
+**Actualización — 03/12/2026**
+
+El sistema incorpora una pestaña **Copias** para administrar copias de seguridad de la base de datos PostgreSQL.
+
+- **Copias automáticas:** al iniciar la aplicación se programa una revisión inicial y luego se comprueba cada 10 minutos si corresponde generar una copia. Por defecto, se crea una nueva cuando pasaron 20 horas desde la última.
+- **Copias manuales:** desde la pestaña Copias se puede generar una copia en cualquier momento con el botón **Hacer copia ahora**.
+- **Historial:** se muestra la fecha, hora y tamaño de cada archivo, junto con el estado de la última copia.
+- **Descarga:** cada copia se puede descargar para conservarla fuera del equipo donde corre la aplicación.
+- **Rotación:** se conservan las últimas 30 copias; al crear una nueva, las más antiguas que superen ese límite se eliminan automáticamente.
+- **Restauración:** se puede elegir una copia anterior. Antes de restaurarla, el sistema crea otra copia del estado actual. Si la restauración falla, intenta recuperar ese estado anterior. La operación requiere escribir `RESTAURAR` para confirmar.
+
+Los archivos se guardan en la carpeta `backups/` del proyecto, montada en el contenedor mediante Docker Compose. Los nombres incluyen fecha y hora, por ejemplo: `mentelibre_2026-12-03_10-24.dump`.
