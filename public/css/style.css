@@ -811,3 +811,41 @@ th {
 .ganancia-valor-gasto {
     color: #dc2626;
 }
+
+
+/* Copias de seguridad */
+.aviso-backup {
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    background: #dcfce7;
+    color: #16a34a;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+}
+
+.aviso-backup.alerta {
+    background: #fee2e2;
+    color: #dc2626;
+}
+
+.nota-backup {
+    color: #64748b;
+    font-size: 0.85rem;
+    margin-bottom: 1rem;
+}
+
+.error-restaurar {
+    color: #dc2626;
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+}
+
+.error-restaurar.hidden {
+    display: none;
+}
+
+#btn-confirmar-restaurar:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}

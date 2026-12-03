@@ -18,6 +18,7 @@
         <button class="tab-btn" data-tab="pedidos">Pedidos</button>
         <button class="tab-btn" data-tab="combos">Sets</button>
         <button class="tab-btn" data-tab="clientes">Clientes</button>
+        <button class="tab-btn" data-tab="backups">Copias</button>
     </nav>
 </header>
 
@@ -245,7 +246,30 @@
         <div id="paginacion-clientes" class="paginacion"></div>
     </section>
 
-<!-- MODAL: nuevo/editar producto -->
+    <!-- PANEL: COPIAS DE SEGURIDAD -->
+    <section id="tab-backups" class="tab-panel">
+        <div class="panel-header">
+            <h2>Copias de seguridad</h2>
+            <button id="btn-hacer-backup">Hacer copia ahora</button>
+        </div>
+
+        <div id="backups-estado" class="aviso-backup"></div>
+        <p id="backups-info" class="nota-backup"></p>
+
+        <table>
+            <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Tamaño</th>
+                <th>Acciones</th>
+            </tr>
+            </thead>
+            <tbody id="tabla-backups"></tbody>
+        </table>
+    </section>
+
+    <!-- MODAL: nuevo/editar producto -->
 <div id="modal-producto" class="modal hidden">
     <div class="modal-content">
         <h3 id="modal-producto-titulo">Nuevo producto</h3>
@@ -390,6 +414,27 @@
                     <button type="submit">Guardar</button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- MODAL: restaurar copia -->
+    <div id="modal-restaurar" class="modal hidden">
+        <div class="modal-content">
+            <h3>Restaurar copia de seguridad</h3>
+            <p id="restaurar-detalle"><strong></strong></p>
+            <p class="nota-backup">
+                Se van a reemplazar <strong>todos los datos actuales</strong> (productos, pedidos, clientes, sets, gastos...)
+                por los de esa copia. Antes de hacerlo, el sistema guarda una copia del estado actual,
+                por si hay que volver atrás.
+            </p>
+            <label>Para confirmar, escribí RESTAURAR
+                <input type="text" id="restaurar-confirmacion" autocomplete="off">
+            </label>
+            <p id="restaurar-error" class="error-restaurar hidden"></p>
+            <div class="modal-actions">
+                <button type="button" id="btn-cancelar-restaurar" class="btn-secundario">Cancelar</button>
+                <button type="button" id="btn-confirmar-restaurar" disabled>Restaurar</button>
+            </div>
         </div>
     </div>
 

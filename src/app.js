@@ -8,6 +8,9 @@ const clientesRouter = require('./routes/clientes');
 const busquedaRouter = require('./routes/busqueda');
 const productoDetalleRouter = require('./routes/productoDetalle');
 const gastosRouter = require('./routes/gastos');
+const backupsRouter = require('./routes/backups');
+const { iniciarBackupsAutomaticos } = require('./backup/backup');
+const { aplicarEsquemaAlArrancar } = require('./db/esquema');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -25,7 +28,9 @@ app.use('/api/clientes', clientesRouter);
 app.use('/api/buscar', busquedaRouter);
 app.use('/api/productos-detalle', productoDetalleRouter);
 app.use('/api/gastos', gastosRouter);
+app.use('/api/backups', backupsRouter);
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
+    aplicarEsquemaAlArrancar().then(() => iniciarBackupsAutomaticos());
 });
