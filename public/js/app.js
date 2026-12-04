@@ -148,25 +148,31 @@ async function cargarLotesDetalle() {
 }
 
 async function cargarProductosMasVendidos() {
-    const contenedor = document.getElementById('top-vendidos-stock');
     const lista = document.getElementById('top-vendidos-lista');
 
     try {
         const res = await fetch(`${API}/productos/mas-vendidos`);
+        if (!res.ok) throw new Error('No se pudieron cargar las estadísticas');
+
         const masVendidos = await res.json();
 
         if (masVendidos.length === 0) {
-            contenedor.classList.add('hidden');
+            lista.innerHTML = '<li>No hay ventas registradas todavía.</li>';
             return;
         }
 
         lista.innerHTML = masVendidos
-            .map(p => `<li>${p.nombre} <span class="top-vendidos-cantidad">(${p.total_vendido} un.)</span></li>`)
+            .map(p => `
+                <li>
+                    <span>${p.nombre}</span>
+                    <strong>${p.total_vendido} unidades</strong>
+                </li>
+            `)
             .join('');
 
-        contenedor.classList.remove('hidden');
     } catch (err) {
         console.error('Error al cargar productos más vendidos:', err);
+        lista.innerHTML = '<li>No se pudieron cargar las estadísticas.</li>';
     }
 }
 
@@ -215,26 +221,14 @@ function actualizarFiltroSecciones() {
 
     select.value = seccionActual;
 }
-
 function renderizarProductos() {
-    const tbody = document.getElementById('tabla-productos');
-    const thead = tbody.closest('table').querySelector('thead');
-    tbody.innerHTML = '';
+    const contenedor = document.getElementById('tabla-productos');
+    contenedor.innerHTML = '';
 
     const seccionElegida = document.getElementById('filtro-seccion').value;
 
     // --- VISTA: CON DETALLE ---
     if (filtroDisponibilidadActivo === 'con_detalle') {
-        thead.innerHTML = `
-            <tr>
-                <th>PRODUCTO ORIGINAL</th>
-                <th>NOMBRE DETALLE</th>
-                <th>STOCK</th>
-                <th>PRECIO REMATE</th>
-                <th>ACCIONES</th>
-            </tr>
-        `;
-
         const lotesFiltrados = lotesDetalleCache
             .filter(l => l.cantidad > 0)
             .filter(l => !seccionElegida || l.producto_seccion === seccionElegida)
@@ -247,46 +241,57 @@ function renderizarProductos() {
         const { pagina, totalPaginas, itemsPagina } = paginar(lotesFiltrados, paginaProductos);
         paginaProductos = pagina;
 
+        if (itemsPagina.length === 0) {
+            contenedor.innerHTML = '<p class="inventario-vacio">No hay productos con detalle para mostrar.</p>';
+        }
+
         for (const l of itemsPagina) {
-            const tr = document.createElement('tr');
-            tr.dataset.loteId = l.id;
-
-            // CORRECCIÓN CLAVE: Buscar el nombre original directamente en la lista de productos principal
             const productoOriginal = productosCache.find(p => p.id === l.producto_id);
-            const nombreOriginalReal = productoOriginal ? productoOriginal.nombre : (l.producto_nombre || '-');
+            const nombreOriginal = productoOriginal ? productoOriginal.nombre : (l.producto_nombre || '-');
 
-            tr.innerHTML = `
-                <td><strong>${nombreOriginalReal}</strong></td>
-                <td>${l.nombre_personalizado || '-'}</td>
-                <td>${l.cantidad}</td>
-                <td><strong>${formatearPrecio(l.precio_venta)}</strong></td>
-                <td class="acciones-cell">
-                    <button class="btn-secundario" onclick="editarLoteDetalle(${l.id})">Editar</button>
-                    <button class="btn-peligro" onclick="cancelarLoteDetalle(${l.id}, ${l.producto_id})">Devolver</button>
-                    <button class="btn-secundario" onclick="toggleNotaDetalle(${l.id})">⋮</button>
-                </td>
+            const tarjeta = document.createElement('article');
+            tarjeta.className = 'producto-card producto-card-detalle';
+
+            tarjeta.innerHTML = `
+                <div class="producto-card-header">
+                    <div>
+                        <span class="producto-card-etiqueta">PRODUCTO ORIGINAL</span>
+                        <h3>${nombreOriginal}</h3>
+                        <p class="producto-card-subtitulo">${l.nombre_personalizado || 'Producto con detalle'}</p>
+                    </div>
+                    <span class="producto-estado estado-detalle">Con detalle</span>
+                </div>
+
+                <div class="producto-card-datos">
+                    <div>
+                        <span>Stock</span>
+                        <strong>${l.cantidad} un.</strong>
+                    </div>
+                    <div>
+                        <span>Precio remate</span>
+                        <strong>${formatearPrecio(l.precio_venta)}</strong>
+                    </div>
+                </div>
+
+                <div class="producto-card-nota">
+                    <span>Nota / falla</span>
+                    <p>${l.nota_dano || 'Sin descripción'}</p>
+                </div>
+
+                <div class="producto-card-acciones">
+                    <button type="button" class="btn-secundario" onclick="editarLoteDetalle(${l.id})">Editar detalle</button>
+                    <button type="button" class="btn-peligro" onclick="cancelarLoteDetalle(${l.id}, ${l.producto_id})">Devolver al stock</button>
+                </div>
             `;
-            tbody.appendChild(tr);
+
+            contenedor.appendChild(tarjeta);
         }
 
         renderizarControlesPaginacion('paginacion-productos', pagina, totalPaginas, 'cambiarPaginaProductos');
         return;
     }
 
-    // --- VISTA: PRINCIPAL (Todos, Disponibles, Sin Stock) ---
-    thead.innerHTML = `
-        <tr>
-            <th>Nombre</th>
-            <th>Sección</th>
-            <th>Stock</th>
-            <th>Rotación</th>
-            <th>Precio venta</th>
-            <th>Precio mayorista</th>
-            <th>Disponibilidad</th>
-            <th>Acciones</th>
-        </tr>
-    `;
-
+    // --- VISTA: PRODUCTOS NORMALES ---
     const productosFiltrados = productosCache
         .filter(p => !seccionElegida || p.seccion === seccionElegida)
         .filter(p => !busquedaProductoActiva || p.nombre.toLowerCase().includes(busquedaProductoActiva))
@@ -299,39 +304,66 @@ function renderizarProductos() {
     const { pagina, totalPaginas, itemsPagina } = paginar(productosFiltrados, paginaProductos);
     paginaProductos = pagina;
 
-    for (const p of itemsPagina) {
-        const tr = document.createElement('tr');
-        tr.dataset.productoId = p.id;
-        const disponible = p.stock_actual > 0;
-        const etiqueta = disponible ? 'disponible' : 'sin stock';
-        const claseEstado = disponible ? 'estado-activo' : 'estado-sin_stock';
+    if (itemsPagina.length === 0) {
+        contenedor.innerHTML = '<p class="inventario-vacio">No se encontraron productos.</p>';
+    }
 
+    for (const p of itemsPagina) {
+        const disponible = p.stock_actual > 0;
         const ritmoDiario = rotacionCache[p.id];
+
         let rotacionTexto = 'Sin ventas recientes';
         let claseRotacion = 'rotacion-sin-datos';
+
         if (ritmoDiario) {
             const diasRestantes = p.stock_actual / ritmoDiario;
             rotacionTexto = `${Math.floor(diasRestantes)} días`;
-            claseRotacion = diasRestantes <= 7 ? 'rotacion-critica' : (diasRestantes <= 15 ? 'rotacion-alerta' : 'rotacion-ok');
+            claseRotacion = diasRestantes <= 7
+                ? 'rotacion-critica'
+                : (diasRestantes <= 15 ? 'rotacion-alerta' : 'rotacion-ok');
         }
 
-        tr.innerHTML = `
-            <td>${p.nombre}</td>
-            <td>${p.seccion || '-'}</td>
-            <td>${p.stock_actual}</td>
-            <td class="${claseRotacion}">${rotacionTexto}</td>
-            <td>${formatearPrecio(p.precio_venta)}</td>
-            <td>${p.precio_venta_mayor ? formatearPrecio(p.precio_venta_mayor) : '-'}</td>
-            <td class="${claseEstado}">${etiqueta}</td>
-            <td class="acciones-cell">
-                <button class="btn-secundario" onclick="abrirEditarProducto(${p.id})">Editar</button>
-                <button class="btn-secundario" onclick="reponerStock(${p.id})">+ Reponer</button>
-                <button class="btn-secundario" onclick="marcarComoDetalle(${p.id})">+ Detalle</button>
-                <button class="btn-peligro" onclick="eliminarProducto(${p.id})">Eliminar</button>
-                <button class="btn-secundario" onclick="toggleDetalleProducto(${p.id})">⋮</button>
-            </td>
+        const tarjeta = document.createElement('article');
+        tarjeta.className = 'producto-card';
+
+        tarjeta.innerHTML = `
+            <div class="producto-card-header">
+                <div>
+                    <span class="producto-card-etiqueta">${p.seccion || 'SIN SECCIÓN'}</span>
+                    <h3>${p.nombre}</h3>
+                </div>
+                <span class="producto-estado ${disponible ? 'estado-disponible' : 'estado-agotado'}">
+                    ${disponible ? 'Disponible' : 'Sin stock'}
+                </span>
+            </div>
+
+            <div class="producto-card-datos">
+                <div>
+                    <span>Stock actual</span>
+                    <strong>${p.stock_actual} un.</strong>
+                </div>
+                <div>
+                    <span>Precio de venta</span>
+                    <strong>${formatearPrecio(p.precio_venta)}</strong>
+                </div>
+                <div>
+                    <span>Precio mayorista</span>
+                    <strong>${p.precio_venta_mayor ? formatearPrecio(p.precio_venta_mayor) : '-'}</strong>
+                </div>
+            </div>
+
+            <div class="producto-card-pie">
+                <span class="${claseRotacion}">
+                    <span class="producto-card-etiqueta">ROTACIÓN</span>
+                    ${rotacionTexto}
+                </span>
+                <button type="button" class="btn-secundario" onclick="abrirFichaProducto(${p.id})">
+                    Gestionar producto
+                </button>
+            </div>
         `;
-        tbody.appendChild(tr);
+
+        contenedor.appendChild(tarjeta);
     }
 
     renderizarControlesPaginacion('paginacion-productos', pagina, totalPaginas, 'cambiarPaginaProductos');
@@ -342,48 +374,104 @@ function cambiarPaginaProductos(nuevaPagina) {
     renderizarProductos();
 }
 
-async function toggleDetalleProducto(id) {
-    const filaExistente = document.getElementById(`detalle-producto-${id}`);
-    if (filaExistente) {
-        filaExistente.remove();
-        return;
-    }
-
-    document.querySelectorAll('.fila-detalle-producto').forEach(f => f.remove());
-
+let fichaProductoAbiertaId = null;
+async function abrirFichaProducto(id) {
     const p = productosCache.find(x => x.id === id);
-    const filaProducto = document.querySelector(`tr[data-producto-id="${id}"]`);
-    if (!p || !filaProducto) return;
+    if (!p) return;
 
     const res = await fetch(`${API}/productos-detalle/producto/${id}`);
     const lotes = res.ok ? await res.json() : [];
     const lotesActivos = lotes.filter(l => l.cantidad > 0);
 
-    const filaDetalle = document.createElement('tr');
-    filaDetalle.id = `detalle-producto-${id}`;
-    filaDetalle.className = 'fila-detalle-producto';
-    filaDetalle.innerHTML = `
-    <td colspan="8">
-      <p class="detalle-descripcion">${p.descripcion || 'Sin descripción'}</p>
-      ${lotesActivos.length > 0 ? `
-        <p class="detalle-descripcion"><strong>Lotes en detalle:</strong></p>
-        <ul class="lista-lotes-detalle">
-          ${lotesActivos.map(l => `
-            <li>
-              ${l.cantidad} un. de "${l.nombre_personalizado || l.producto_nombre}" a ${formatearPrecio(l.precio_venta)} — ${l.nota_dano || 'sin descripción'}
-              <button class="btn-secundario" onclick="editarLoteDetalle(${l.id})">Editar</button>
-              <button class="btn-peligro" onclick="cancelarLoteDetalle(${l.id}, ${id})">Devolver al stock</button>
-            </li>
-          `).join('')}
-        </ul>
-      ` : ''}
-    </td>
-  `;
+    const ritmoDiario = rotacionCache[p.id];
+    let rotacionTexto = 'Sin ventas recientes';
 
-    filaProducto.insertAdjacentElement('afterend', filaDetalle);
+    if (ritmoDiario) {
+        rotacionTexto = `${Math.floor(p.stock_actual / ritmoDiario)} días de stock`;
+    }
+
+    fichaProductoAbiertaId = id;
+
+    document.getElementById('ficha-producto-titulo').textContent = p.nombre;
+
+    document.getElementById('ficha-producto-cuerpo').innerHTML = `
+        <p class="detalle-descripcion">${p.descripcion || 'Sin descripción'}</p>
+
+        <div class="ficha-producto-datos">
+            <div>
+                <span>Sección</span>
+                <strong>${p.seccion || '-'}</strong>
+            </div>
+            <div>
+                <span>Stock actual</span>
+                <strong>${p.stock_actual} unidades</strong>
+            </div>
+            <div>
+                <span>Precio de venta</span>
+                <strong>${formatearPrecio(p.precio_venta)}</strong>
+            </div>
+            <div>
+                <span>Precio mayorista</span>
+                <strong>${p.precio_venta_mayor ? formatearPrecio(p.precio_venta_mayor) : '-'}</strong>
+            </div>
+            <div>
+                <span>Rotación</span>
+                <strong>${rotacionTexto}</strong>
+            </div>
+        </div>
+
+        <div class="ficha-producto-acciones">
+            <h4>Acciones del producto</h4>
+            <div>
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-ficha-producto').classList.add('hidden'); abrirEditarProducto(${p.id})">Editar producto</button>
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-ficha-producto').classList.add('hidden'); reponerStock(${p.id})">Reponer stock</button>
+                <button type="button" class="btn-secundario" onclick="document.getElementById('modal-ficha-producto').classList.add('hidden'); marcarComoDetalle(${p.id})">Marcar como detalle</button>
+                <button type="button" class="btn-peligro" onclick="document.getElementById('modal-ficha-producto').classList.add('hidden'); eliminarProducto(${p.id})">Eliminar producto</button>
+            </div>
+        </div>
+
+        ${lotesActivos.length > 0 ? `
+            <div class="ficha-producto-lotes">
+                <h4>Lotes en detalle</h4>
+                <ul class="lista-lotes-detalle">
+                    ${lotesActivos.map(l => `
+                        <li>
+                            <div>
+                                <strong>${l.nombre_personalizado || l.producto_nombre}</strong>
+                                <span>${l.cantidad} unidades · ${formatearPrecio(l.precio_venta)}</span>
+                                <small>${l.nota_dano || 'Sin descripción'}</small>
+                            </div>
+                            <div>
+                                <button class="btn-secundario" onclick="editarLoteDetalle(${l.id})">Editar</button>
+                                <button class="btn-peligro" onclick="cancelarLoteDetalle(${l.id}, ${id})">Devolver</button>
+                            </div>
+                        </li>
+                    `).join('')}
+                </ul>
+            </div>
+        ` : ''}
+    `;
+
+    document.getElementById('modal-ficha-producto').classList.remove('hidden');
 }
 
+document.getElementById('btn-cerrar-ficha-producto').addEventListener('click', () => {
+    document.getElementById('modal-ficha-producto').classList.add('hidden');
+    fichaProductoAbiertaId = null;
+});
+
 const modalProveedores = document.getElementById('modal-proveedores');
+
+const modalEstadisticas = document.getElementById('modal-estadisticas');
+
+document.getElementById('btn-ver-estadisticas').addEventListener('click', async () => {
+    await cargarProductosMasVendidos();
+    modalEstadisticas.classList.remove('hidden');
+});
+
+document.getElementById('btn-cerrar-estadisticas').addEventListener('click', () => {
+    modalEstadisticas.classList.add('hidden');
+});
 
 document.getElementById('btn-ver-proveedores').addEventListener('click', () => {
     renderizarProveedores();
@@ -437,6 +525,15 @@ async function cargarGastos() {
 
 function renderizarGastos() {
     const contenedor = document.getElementById('lista-gastos');
+    const totalGeneral = gastosCache.reduce(
+        (acc, g) => acc + Number(g.monto), 0
+    );
+
+    document.getElementById('gastos-total-resumen').textContent =
+        formatearPrecio(totalGeneral);
+
+    document.getElementById('gastos-cantidad-resumen').textContent =
+        gastosCache.length;
 
     const gastosAMostrar = filtroFechaGastos
         ? gastosCache.filter(g => fechaLocalISO(g.fecha) === filtroFechaGastos)
@@ -450,7 +547,6 @@ function renderizarGastos() {
         return;
     }
 
-    const total = gastosAMostrar.reduce((acc, g) => acc + Number(g.monto), 0);
 
     const { pagina, totalPaginas, itemsPagina } = paginar(gastosAMostrar, paginaGastos, TAM_PAGINA_GASTOS);
     paginaGastos = pagina;
@@ -485,7 +581,6 @@ function renderizarGastos() {
     });
 
     contenedor.innerHTML = `
-    <p class="gastos-total">Total: ${formatearPrecio(total)}</p>
     <table class="detalle-ganancia-items">
       <thead><tr><th>Fecha</th><th>Descripción</th><th>Monto</th><th></th></tr></thead>
       <tbody>
@@ -520,32 +615,49 @@ document.getElementById('form-gasto').addEventListener('submit', async (e) => {
     e.target.reset();
     await cargarGastos();
 });
-
 function renderizarProveedores() {
     const contenedor = document.getElementById('lista-proveedores');
 
     const proveedores = {};
+
     for (const p of productosCache) {
         if (!p.proveedor) continue;
-        if (!proveedores[p.proveedor]) proveedores[p.proveedor] = [];
+
+        if (!proveedores[p.proveedor]) {
+            proveedores[p.proveedor] = [];
+        }
+
         proveedores[p.proveedor].push(p.nombre);
     }
 
     const nombres = Object.keys(proveedores).sort();
 
     if (nombres.length === 0) {
-        contenedor.innerHTML = '<p>Todavía no cargaste ningún proveedor.</p>';
+        contenedor.innerHTML = `
+            <div class="proveedores-vacio">
+                <p>Todavía no cargaste ningún proveedor.</p>
+            </div>
+        `;
         return;
     }
 
     contenedor.innerHTML = nombres.map(nombre => `
-    <div class="proveedor-item">
-      <h4>${nombre}</h4>
-      <ul>
-        ${proveedores[nombre].map(prod => `<li>${prod}</li>`).join('')}
-      </ul>
-    </div>
-  `).join('');
+        <div class="proveedor-item">
+            <div class="proveedor-header">
+                <h4>${nombre}</h4>
+                <span class="proveedor-cantidad">
+                    ${proveedores[nombre].length}
+                    ${proveedores[nombre].length === 1 ? 'producto' : 'productos'}
+                </span>
+            </div>
+
+            <div class="proveedor-productos">
+                ${proveedores[nombre].map(prod => `
+                    <span class="proveedor-producto">${prod}</span>
+                `).join('')}
+            </div>
+        </div>
+    `).join('');
 }
 
 async function reponerStock(id) {
@@ -646,6 +758,7 @@ formDetalle.addEventListener('submit', async (e) => {
 
     modalDetalle.classList.add('hidden');
     await cargarProductos();
+    if (fichaProductoAbiertaId) abrirFichaProducto(fichaProductoAbiertaId);
 });
 
 async function cancelarLoteDetalle(loteId, productoId) {
@@ -659,34 +772,9 @@ async function cancelarLoteDetalle(loteId, productoId) {
     }
 
     await cargarProductos();
-    document.getElementById(`detalle-producto-${productoId}`)?.remove();
-    toggleDetalleProducto(productoId);
+    abrirFichaProducto(productoId);
 }
 
-function toggleNotaDetalle(loteId) {
-    const filaExistente = document.getElementById(`nota-detalle-${loteId}`);
-    if (filaExistente) {
-        filaExistente.remove();
-        return;
-    }
-
-    document.querySelectorAll('.fila-nota-detalle').forEach(f => f.remove());
-
-    const lote = lotesDetalleCache.find(l => l.id === loteId);
-    const filaLote = document.querySelector(`tr[data-lote-id="${loteId}"]`);
-    if (!lote || !filaLote) return;
-
-    const filaDetalle = document.createElement('tr');
-    filaDetalle.id = `nota-detalle-${loteId}`;
-    filaDetalle.className = 'fila-nota-detalle';
-    filaDetalle.innerHTML = `
-        <td colspan="5">
-            <p class="detalle-descripcion"><strong>Nota / Falla:</strong> ${lote.nota_dano || 'Sin descripción del daño'}</p>
-        </td>
-    `;
-
-    filaLote.insertAdjacentElement('afterend', filaDetalle);
-}
 // ---------- MODAL PRODUCTO ----------
 const modalProducto = document.getElementById('modal-producto');
 const formProducto = document.getElementById('form-producto');
@@ -1100,6 +1188,7 @@ async function editarPedido(id) {
     pedidoEditandoId = id;
     document.querySelector('#modal-pedido h3').textContent = 'Editar pedido';
     document.querySelector('#modal-pedido button[type="submit"]').textContent = 'Guardar cambios';
+    actualizarTotalPedido();
     modalPedido.classList.remove('hidden');
 }
 
@@ -1349,6 +1438,49 @@ function agregarItemCombo() {
 
     itemsComboContainer.appendChild(div);
 }
+
+// ---------- TOTAL DEL PEDIDO (vista previa) ----------
+function actualizarTotalPedido() {
+    let total = 0;
+
+    itemsContainer.querySelectorAll('.item-pedido').forEach(div => {
+        const seleccion = div.querySelector('.item-producto').value;
+        const cantidad = Number(div.querySelector('.item-cantidad').value) || 0;
+        if (!seleccion) return;
+
+        if (seleccion.startsWith('d-')) {
+            const lote = lotesDetalleCache.find(l => l.id === Number(seleccion.slice(2)));
+            if (lote) total += Number(lote.precio_venta) * cantidad;
+        } else {
+            const prod = productosCache.find(p => p.id === Number(seleccion));
+            if (!prod) return;
+            const esMayor = div.querySelector('.item-es-mayor').checked;
+            const precio = esMayor
+                ? (Number(prod.precio_venta_mayor) || Number(prod.precio_venta))
+                : Number(prod.precio_venta);
+            total += precio * cantidad;
+        }
+    });
+
+    itemsComboContainer.querySelectorAll('.item-combo').forEach(div => {
+        const set = setsCache.find(s => s.id === Number(div.querySelector('.item-combo-set').value));
+        const cantidad = Number(div.querySelector('.item-combo-cantidad').value) || 0;
+        if (!set) return;
+
+        const esMayor = div.querySelector('.item-combo-es-mayor').checked;
+        const precio = esMayor
+            ? (Number(set.precio_venta_mayor) || Number(set.precio_venta))
+            : Number(set.precio_venta);
+        total += precio * cantidad;
+    });
+
+    document.getElementById('pedido-total').textContent = formatearPrecio(total);
+}
+
+formPedido.addEventListener('input', actualizarTotalPedido);
+formPedido.addEventListener('change', actualizarTotalPedido);
+new MutationObserver(actualizarTotalPedido).observe(itemsContainer, { childList: true, subtree: true });
+new MutationObserver(actualizarTotalPedido).observe(itemsComboContainer, { childList: true, subtree: true });
 
 formPedido.addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -1756,45 +1888,107 @@ async function cargarClientes() {
 }
 
 function renderizarClientes(clientes, paginacion) {
-    const tbody = document.getElementById('tabla-clientes');
-    if (!tbody) return;
-    tbody.innerHTML = '';
+    const contenedor = document.getElementById('tabla-clientes');
+    if (!contenedor) return;
 
-    for (const c of clientes) {
-        const tr = document.createElement('tr');
-        tr.dataset.clienteId = c.id;
-        const pedidosTexto = c.total_pedidos === 1 ? '1 pedido' : `${c.total_pedidos || 0} pedidos`;
-        const esRevendedor = c.es_revendedor === true;
-        const badgeRevendedor = esRevendedor
-            ? '<span class="badge badge-revendedor">Sí</span>'
-            : '<span class="badge badge-gris">No</span>';
+    contenedor.innerHTML = '';
 
-        tr.innerHTML = `
-            <td>${c.dni || '-'}</td>
-            <td>${c.nombre || '-'}</td>
-            <td>${c.direccion || '-'}</td>
-            <td>${c.telefono || '-'}</td>
-            <td>${badgeRevendedor}</td>
-            <td class="total-gastado-celda"><strong>${formatearPrecio(c.total_gastado)}</strong> <small>(${pedidosTexto})</small></td>
-            <td class="acciones-cell">
-                <button class="btn-secundario btn-pedido-cliente" 
-                        data-dni="${c.dni || ''}" 
-                        data-nombre="${c.nombre || ''}" 
-                        data-direccion="${c.direccion || ''}" 
-                        data-telefono="${c.telefono || ''}"
-                        data-revendedor="${esRevendedor}">
-                    + Nuevo Pedido
-                </button>
-                <button class="btn-secundario btn-toggle-revendedor" data-id="${c.id}" data-actual="${esRevendedor}">
-                    ${esRevendedor ? 'Quitar revendedor' : 'Marcar revendedor'}
-                </button>
-                <button class="btn-secundario" onclick="toggleDetalleCliente(${c.id})">⋮</button>
-            </td>
+    if (clientes.length === 0) {
+        contenedor.innerHTML = `
+            <div class="clientes-vacio">
+                <strong>No se encontraron clientes</strong>
+                <p>Probá cambiar la búsqueda o los filtros.</p>
+            </div>
         `;
-        tbody.appendChild(tr);
     }
 
-    renderizarControlesPaginacion('paginacion-clientes', paginacion.pagina, paginacion.totalPaginas, 'cambiarPaginaClientes');
+    for (const c of clientes) {
+        const tarjeta = document.createElement('article');
+        tarjeta.className = 'cliente-card';
+        tarjeta.dataset.clienteId = c.id;
+        tarjeta.dataset.clienteNombre = c.nombre || '-';
+
+        const pedidosTexto = c.total_pedidos === 1
+            ? '1 pedido'
+            : `${c.total_pedidos || 0} pedidos`;
+
+        const esRevendedor = c.es_revendedor === true;
+
+        tarjeta.innerHTML = `
+            <div class="cliente-card-header">
+                <div class="cliente-identidad">
+                    <button
+                        type="button"
+                        class="link-fila cliente-nombre"
+                        onclick="abrirHistorialCliente(${c.id})"
+                    >
+                        ${c.nombre || 'Sin nombre'}
+                    </button>
+                    <span class="cliente-dni">DNI ${c.dni || '-'}</span>
+                </div>
+
+                <span class="cliente-tipo ${esRevendedor ? 'cliente-tipo-revendedor' : 'cliente-tipo-normal'}">
+                    ${esRevendedor ? 'Revendedor' : 'Cliente'}
+                </span>
+            </div>
+
+            <div class="cliente-card-contacto">
+                <div class="cliente-dato">
+                    <span>Dirección</span>
+                    <strong>${c.direccion || 'Sin dirección registrada'}</strong>
+                </div>
+
+                <div class="cliente-dato">
+                    <span>Contacto</span>
+                    <strong>${c.telefono || 'Sin teléfono registrado'}</strong>
+                </div>
+            </div>
+
+            <div class="cliente-card-resumen">
+                <div>
+                    <span>Total gastado</span>
+                    <strong>${formatearPrecio(c.total_gastado)}</strong>
+                </div>
+
+                <div>
+                    <span>Actividad</span>
+                    <strong>${pedidosTexto}</strong>
+                </div>
+            </div>
+
+            <div class="cliente-card-acciones">
+                <button
+                    type="button"
+                    class="btn-secundario btn-pedido-cliente"
+                    data-dni="${c.dni || ''}"
+                    data-nombre="${c.nombre || ''}"
+                    data-direccion="${c.direccion || ''}"
+                    data-telefono="${c.telefono || ''}"
+                    data-revendedor="${esRevendedor}"
+                >
+                    + Nuevo pedido
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-secundario btn-toggle-revendedor"
+                    data-id="${c.id}"
+                    data-actual="${esRevendedor}"
+                >
+                    ${esRevendedor ? 'Quitar revendedor' : 'Marcar revendedor'}
+                </button>
+            </div>
+        `;
+
+        contenedor.appendChild(tarjeta);
+    }
+
+    renderizarControlesPaginacion(
+        'paginacion-clientes',
+        paginacion.pagina,
+        paginacion.totalPaginas,
+        'cambiarPaginaClientes'
+    );
 }
 
 function cambiarPaginaClientes(nuevaPagina) {
@@ -1802,17 +1996,9 @@ function cambiarPaginaClientes(nuevaPagina) {
     cargarClientes();
 }
 
-async function toggleDetalleCliente(id) {
-    const filaExistente = document.getElementById(`detalle-cliente-${id}`);
-    if (filaExistente) {
-        filaExistente.remove();
-        return;
-    }
-
-    document.querySelectorAll('.fila-detalle-cliente').forEach(f => f.remove());
-
-    const filaCliente = document.querySelector(`tr[data-cliente-id="${id}"]`);
-    if (!filaCliente) return;
+async function abrirHistorialCliente(id) {
+    const tarjetaCliente = document.querySelector(`.cliente-card[data-cliente-id="${id}"]`);
+    if (!tarjetaCliente) return;
 
     const res = await fetch(`${API}/clientes/${id}/historial`);
     const { pedidos, topProductos } = await res.json();
@@ -1836,26 +2022,25 @@ async function toggleDetalleCliente(id) {
         }).join('')
         : '<tr><td colspan="4">Todavía no hizo pedidos</td></tr>';
 
-    const filaDetalle = document.createElement('tr');
-    filaDetalle.id = `detalle-cliente-${id}`;
-    filaDetalle.className = 'fila-detalle-cliente';
-    filaDetalle.innerHTML = `
-    <td colspan="7">
+    document.getElementById('historial-cliente-titulo').textContent = `Historial de ${tarjetaCliente.dataset.clienteNombre}`;
+    document.getElementById('historial-cliente-cuerpo').innerHTML = `
       <h4>Más comprado</h4>
       <table class="detalle-ganancia-items">
         <thead><tr><th>Producto</th><th>Cantidad</th></tr></thead>
         <tbody>${filasTop}</tbody>
       </table>
-            <h4>Historial de pedidos</h4>
+      <h4>Historial de pedidos</h4>
       <table class="detalle-ganancia-items">
         <thead><tr><th>Fecha</th><th>Productos</th><th>Total</th><th>Estado</th></tr></thead>
         <tbody>${filasPedidos}</tbody>
       </table>
-    </td>
-  `;
-
-    filaCliente.insertAdjacentElement('afterend', filaDetalle);
+    `;
+    document.getElementById('modal-historial-cliente').classList.remove('hidden');
 }
+
+document.getElementById('btn-cerrar-historial-cliente').addEventListener('click', () => {
+    document.getElementById('modal-historial-cliente').classList.add('hidden');
+});
 
 // Búsqueda en vivo
 document.addEventListener('input', (e) => {

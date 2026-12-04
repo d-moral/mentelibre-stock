@@ -30,25 +30,10 @@
             <div>
                 <button id="btn-ver-proveedores" class="btn-secundario">Ver proveedores</button>
                 <button id="btn-ver-gastos" class="btn-secundario">Gastos</button>
+                <button id="btn-ver-estadisticas" class="btn-secundario">Estadísticas</button>
                 <button id="btn-nuevo-producto">+ Nuevo producto</button>
             </div>
         </div>
-        <div class="subtabs">
-            <button class="subtab-btn-stock active" data-disponibilidad="">Todos</button>
-            <button class="subtab-btn-stock" data-disponibilidad="disponible">Disponibles</button>
-            <button class="subtab-btn-stock" data-disponibilidad="sin_stock">Sin stock</button>
-            <button class="subtab-btn-stock" data-disponibilidad="con_detalle">Con detalle</button>
-        </div>
-
-        <div class="filtro-seccion">
-            <label>Sección: </label>
-            <select id="filtro-seccion">
-                <option value="">Todas</option>
-            </select>
-            <label>Buscar: </label>
-            <input type="text" id="filtro-producto-busqueda" class="input-busqueda" placeholder="Buscar producto...">
-        </div>
-
 
         <div id="resumen-stock" class="resumen-stock">
             <div class="resumen-item">
@@ -59,36 +44,43 @@
                 <span class="resumen-label">Invertido</span>
                 <span id="resumen-invertido" class="resumen-valor">$0.00</span>
             </div>
-            <div class="resumen-item">
+            <div class="resumen-item resumen-item-alerta">
                 <span class="resumen-label">Plata perdida</span>
                 <span id="resumen-perdida" class="resumen-valor">$0.00</span>
             </div>
-            <div class="resumen-item">
+            <div class="resumen-item resumen-item-alerta">
                 <span class="resumen-label">Pérdida histórica</span>
                 <span id="resumen-perdida-historica" class="resumen-valor">$0.00</span>
             </div>
         </div>
 
-        <div id="top-vendidos-stock" class="top-vendidos-stock hidden">
-            <h3>Más vendidos</h3>
-            <ol id="top-vendidos-lista"></ol>
-        </div>
+        <div class="stock-inventario">
+            <div class="inventario-toolbar">
+                <div class="inventario-busqueda">
+                    <input type="text" id="filtro-producto-busqueda" class="input-busqueda" placeholder="Buscar producto por nombre...">
+                </div>
 
-        <table>
-            <thead>
-            <tr>
-                <th>Nombre</th>
-                <th>Sección</th>
-                <th>Stock</th>
-                <th>Precio venta</th>
-                <th>Precio mayorista</th>
-                <th>Disponibilidad</th>
-                <th>Acciones</th>
-            </tr>
-            </thead>
-            <tbody id="tabla-productos"></tbody>
-        </table>
-        <div id="paginacion-productos" class="paginacion"></div>
+                <label class="campo-filtro">
+                    Sección
+                    <select id="filtro-seccion">
+                        <option value="">Todas</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="inventario-filtros">
+                <div class="subtabs">
+                    <button class="subtab-btn-stock active" data-disponibilidad="">Todos</button>
+                    <button class="subtab-btn-stock" data-disponibilidad="disponible">Disponibles</button>
+                    <button class="subtab-btn-stock" data-disponibilidad="sin_stock">Sin stock</button>
+                    <button class="subtab-btn-stock" data-disponibilidad="con_detalle">Con detalle</button>
+                </div>
+            </div>
+
+            <div id="tabla-productos" class="productos-grid"></div>
+
+            <div id="paginacion-productos" class="paginacion"></div>
+        </div>
     </section>
 
     <!-- PANEL: PEDIDOS -->
@@ -213,37 +205,37 @@
     <!-- PANEL: CLIENTES -->
     <section id="tab-clientes" class="tab-panel">
         <div class="panel-header">
-            <h2>Agenda de Clientes</h2>
+            <div>
+                <h2>Agenda de Clientes</h2>
+                <p class="clientes-descripcion">Administrá tus clientes y consultá su actividad.</p>
+            </div>
         </div>
 
-        <div class="subtabs">
-            <button class="subtab-btn-cliente active" data-subtipo="">Todos</button>
-            <button class="subtab-btn-cliente" data-subtipo="mayor">Por Mayor</button>
-            <button class="subtab-btn-cliente" data-subtipo="menor">Por Menor</button>
-            <button class="subtab-btn-cliente" data-subtipo="revendedor">Revendedores</button>
+        <div class="clientes-contenedor">
+            <div class="clientes-toolbar">
+                <div class="clientes-busqueda">
+                    <input
+                            type="text"
+                            id="filtro-cliente-busqueda"
+                            class="input-busqueda"
+                            placeholder="Buscar cliente por nombre o DNI..."
+                    >
+                </div>
+            </div>
+
+            <div class="clientes-filtros">
+                <div class="subtabs">
+                    <button class="subtab-btn-cliente active" data-subtipo="">Todos</button>
+                    <button class="subtab-btn-cliente" data-subtipo="mayor">Por Mayor</button>
+                    <button class="subtab-btn-cliente" data-subtipo="menor">Por Menor</button>
+                    <button class="subtab-btn-cliente" data-subtipo="revendedor">Revendedores</button>
+                </div>
+            </div>
+
+            <div id="tabla-clientes" class="clientes-grid"></div>
+
+            <div id="paginacion-clientes" class="paginacion"></div>
         </div>
-
-        <div class="filtro-seccion">
-            <label>Buscar: </label>
-            <input type="text" id="filtro-cliente-busqueda" class="input-busqueda" placeholder="Buscar por DNI o Nombre...">
-        </div>
-
-        <table>
-            <thead>
-            <tr>
-                <th>DNI</th>
-                <th>Nombre</th>
-                <th>Dirección</th>
-                <th>Contacto</th>
-                <th>Revendedor</th>
-                <th>Total Gastado</th>
-                <th>Acciones</th>
-            </tr>
-            </thead>
-            <tbody id="tabla-clientes"></tbody>
-        </table>
-
-        <div id="paginacion-clientes" class="paginacion"></div>
     </section>
 
     <!-- PANEL: COPIAS DE SEGURIDAD -->
@@ -319,49 +311,64 @@
 
 <!-- MODAL: nuevo pedido -->
     <div id="modal-pedido" class="modal modal-ancho hidden">
-    <div class="modal-content">
-        <h3>Nuevo pedido</h3>
-        <form id="form-pedido">
-            <label>DNI <input type="text" id="pedido-dni" required></label>
-            <span id="aviso-revendedor" class="aviso-revendedor hidden">✓ Cliente revendedor — se marcará "¿Mayor?" automáticamente</span>
-            <label id="label-registrar-revendedor" class="checkbox-mayor"><input type="checkbox" id="pedido-registrar-revendedor">Revendedor</label>
-            <label>Cliente <input type="text" id="pedido-cliente" required></label>
-            <label>Dirección <input type="text" id="pedido-direccion"></label>
-            <label>Contacto <input type="text" id="pedido-contacto"></label>
+        <div class="modal-content modal-ancho">
+            <h3>Nuevo pedido</h3>
+            <form id="form-pedido">
+                <h4 class="modal-seccion">Cliente</h4>
+                <div class="grid-form">
+                    <label>DNI <input type="text" id="pedido-dni" required></label>
+                    <label>Cliente <input type="text" id="pedido-cliente" required></label>
+                    <label>Dirección <input type="text" id="pedido-direccion"></label>
+                    <label>Contacto <input type="text" id="pedido-contacto"></label>
+                </div>
+                <span id="aviso-revendedor" class="aviso-revendedor hidden">✓ Cliente revendedor — se marcará "¿Mayor?" automáticamente</span>
+                <label id="label-registrar-revendedor" class="checkbox-mayor"><input type="checkbox" id="pedido-registrar-revendedor">Revendedor</label>
 
-            <label>Método de pago
-                <select id="pedido-metodo-pago" required>
-                    <option value="">Elegir...</option>
-                    <option value="efectivo">Efectivo</option>
-                    <option value="transferencia">Transferencia</option>
-                </select>
-            </label>
+                <h4 class="modal-seccion">Pago</h4>
+                <div class="grid-form">
+                    <label>Método de pago
+                        <select id="pedido-metodo-pago" required>
+                            <option value="">Elegir...</option>
+                            <option value="efectivo">Efectivo</option>
+                            <option value="transferencia">Transferencia</option>
+                        </select>
+                    </label>
 
-            <label id="label-destinatario" class="hidden">Destinatario
-                <select id="pedido-destinatario">
-                    <option value="">Elegir...</option>
-                    <option value="elias">Elías</option>
-                    <option value="ludmila">Ludmila</option>
-                </select>
-            </label>
+                    <label id="label-destinatario" class="hidden">Destinatario
+                        <select id="pedido-destinatario">
+                            <option value="">Elegir...</option>
+                            <option value="elias">Elías</option>
+                            <option value="ludmila">Ludmila</option>
+                        </select>
+                    </label>
+                </div>
 
-            <h4>Productos</h4>
-            <div id="pedido-items"></div>
-            <button type="button" id="btn-agregar-item">+ Agregar producto</button>
-            <button type="button" id="btn-agregar-item-detalle">+ Agregar dañado</button>
+                <h4 class="modal-seccion">Productos</h4>
+                <div id="pedido-items"></div>
+                <div class="acciones-items">
+                    <button type="button" id="btn-agregar-item" class="btn-secundario">+ Agregar producto</button>
+                    <button type="button" id="btn-agregar-item-detalle" class="btn-secundario">+ Agregar dañado</button>
+                </div>
 
-            <h4>Sets</h4>
+                <h4 class="modal-seccion">Sets</h4>
+                <div id="pedido-items-combos"></div>
+                <div class="acciones-items">
+                    <button type="button" id="btn-agregar-item-combo" class="btn-secundario">+ Agregar set</button>
+                </div>
 
-            <div id="pedido-items-combos"></div>
-            <button type="button" id="btn-agregar-item-combo">+ Agregar set</button>
-
-            <div class="modal-actions">
-                <button type="button" id="btn-cancelar-pedido">Cancelar</button>
-                <button type="submit">Crear pedido</button>
-            </div>
-        </form>
+                <div class="pedido-pie">
+                    <div class="barra-total">
+                        <span>Total del pedido</span>
+                        <strong id="pedido-total">$0.00</strong>
+                    </div>
+                    <div class="modal-actions">
+                        <button type="button" id="btn-cancelar-pedido" class="btn-secundario">Cancelar</button>
+                        <button type="submit">Crear pedido</button>
+                    </div>
+                </div>
+            </form>
+        </div>
     </div>
-</div>
 
 <!-- MODAL: proveedores -->
     <div id="modal-proveedores" class="modal hidden">
@@ -374,26 +381,122 @@
         </div>
     </div>
 
+
     <!-- MODAL: gastos -->
     <div id="modal-gastos" class="modal hidden">
-        <div class="modal-content">
-            <h3>Gastos</h3>
-            <form id="form-gasto">
-                <label>Descripción <input type="text" id="gasto-descripcion" placeholder="Ej. Nafta camioneta" required></label>
-                <label>Monto <input type="number" step="0.01" min="0" id="gasto-monto" required></label>
-                <label>Fecha (opcional) <input type="date" id="gasto-fecha"></label>
-                <div class="modal-actions">
-                    <button type="submit">+ Agregar gasto</button>
+        <div class="modal-content modal-gastos-content">
+
+            <div class="gastos-header">
+                <div>
+                    <h3>Gastos</h3>
+                    <p>Controlá y consultá los gastos del negocio.</p>
                 </div>
-            </form>
-            <div class="filtro-fecha">
-                <label>Fecha: <input type="date" id="filtro-fecha-gastos"></label>
-                <button type="button" id="btn-limpiar-fecha-gastos" class="btn-secundario">Ver todas</button>
+                <button type="button" id="btn-cerrar-gastos" class="gastos-btn-cerrar">×</button>
             </div>
-            <div id="lista-gastos"></div>
-            <div id="paginacion-gastos" class="paginacion"></div>
+
+            <div class="gastos-resumen">
+                <div class="gastos-resumen-card">
+                    <span>Gastos registrados</span>
+                    <strong id="gastos-total-resumen">$0,00</strong>
+                    <small>Total acumulado</small>
+                </div>
+
+                <div class="gastos-resumen-card">
+                    <span>Cantidad de gastos</span>
+                    <strong id="gastos-cantidad-resumen">0</strong>
+                    <small>Registros realizados</small>
+                </div>
+            </div>
+
+            <section class="gastos-formulario">
+                <h4>Nuevo gasto</h4>
+
+                <form id="form-gasto">
+                    <div class="gastos-campos">
+                        <label>
+                            Descripción
+                            <input type="text" id="gasto-descripcion"
+                                   placeholder="Ej. Nafta camioneta" required>
+                        </label>
+
+                        <label>
+                            Monto
+                            <input type="number" step="0.01" min="0"
+                                   id="gasto-monto" placeholder="$ 0,00" required>
+                        </label>
+
+                        <label>
+                            Fecha
+                            <input type="date" id="gasto-fecha">
+                        </label>
+                    </div>
+
+                    <div class="gastos-formulario-acciones">
+                        <button type="submit">+ Registrar gasto</button>
+                    </div>
+                </form>
+            </section>
+
+            <section class="gastos-historial">
+                <div class="gastos-historial-header">
+                    <div>
+                        <h4>Historial de gastos</h4>
+                        <p>Consultá y administrá tus registros.</p>
+                    </div>
+                </div>
+
+                <div class="gastos-filtros">
+                    <label>
+                        Filtrar por fecha
+                        <input type="date" id="filtro-fecha-gastos">
+                    </label>
+
+                    <button type="button" id="btn-limpiar-fecha-gastos"
+                            class="btn-secundario">Ver todos</button>
+                </div>
+
+                <div id="lista-gastos"></div>
+                <div id="paginacion-gastos" class="paginacion"></div>
+            </section>
+
+        </div>
+    </div>
+
+
+    <!-- MODAL: estadísticas de productos -->
+    <div id="modal-estadisticas" class="modal hidden">
+        <div class="modal-content modal-ancho">
+            <h3>Estadísticas de productos</h3>
+
+            <div class="estadisticas-seccion">
+                <h4>Productos más vendidos</h4>
+                <ol id="top-vendidos-lista"></ol>
+            </div>
+
             <div class="modal-actions">
-                <button type="button" id="btn-cerrar-gastos">Cerrar</button>
+                <button type="button" id="btn-cerrar-estadisticas" class="btn-secundario">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: ficha de producto -->
+    <div id="modal-ficha-producto" class="modal hidden">
+        <div class="modal-content modal-ancho">
+            <h3 id="ficha-producto-titulo"></h3>
+            <div id="ficha-producto-cuerpo"></div>
+            <div class="modal-actions">
+                <button type="button" id="btn-cerrar-ficha-producto">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: historial de cliente -->
+    <div id="modal-historial-cliente" class="modal hidden">
+        <div class="modal-content modal-ancho">
+            <h3 id="historial-cliente-titulo"></h3>
+            <div id="historial-cliente-cuerpo"></div>
+            <div class="modal-actions">
+                <button type="button" id="btn-cerrar-historial-cliente">Cerrar</button>
             </div>
         </div>
     </div>
